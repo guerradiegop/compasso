@@ -13,7 +13,11 @@ Cronômetro de seminários para Android. Cada evento reúne grupos nomeados, uma
 
 Os dados e o tema ficam no armazenamento privado do aplicativo. O tempo em pausa é excluído. Ao reabrir uma apresentação em andamento, o aplicativo calcula o tempo decorrido a partir do instante salvo, inclusive se mais de uma etapa tiver terminado.
 
-## Instalação do APK 1.1
+## Tela cheia
+
+Na aba **Cronômetro**, toque no ícone de tela cheia na barra superior. A tela exibe o título da etapa, o relógio, as etapas encerradas e o tempo acumulado. Gire o celular para alternar entre retrato e paisagem. Toque em qualquer ponto da tela ou use **Voltar** para retornar aos controles. A contagem continua ao entrar, girar e sair.
+
+## Instalação do APK 1.2
 
 O APK entregue aparece no Android como **Compasso Seminários** e pode ser instalado ao lado do Compasso 1.0. O histórico da instalação anterior continua acessível no aplicativo original. Cada instalação possui seu próprio armazenamento.
 

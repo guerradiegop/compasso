@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'create.dart';
+import 'fullscreen.dart';
 import 'model.dart';
 
 void main() => runApp(const Compasso());
@@ -67,6 +68,7 @@ class _CompassoState extends State<Compasso> with WidgetsBindingObserver {
   bool dark = false, ready = false, loadFailed = false;
   String? selected, filterEvent, filterDay;
   int tab = 0, now = 0, nextGroup = 0;
+  bool fullscreen = false;
   Run? active;
   Timer? ticker;
   Future<void> pending = Future.value();
@@ -259,6 +261,52 @@ class _CompassoState extends State<Compasso> with WidgetsBindingObserver {
     awake();
   }
 
+  void setFullscreen(bool value) {
+    if (fullscreen == value) return;
+    setState(() => fullscreen = value);
+    unawaited(device.invokeMethod<void>('fullscreen', value));
+  }
+
+  ({
+    String title,
+    String time,
+    String stages,
+    String total,
+    bool overtime,
+    double fraction,
+  })
+  reading(Event e) {
+    final r = active;
+    final i = r?.times.length ?? 0;
+    final overtime = i == e.stages.length;
+    final elapsed = r?.elapsed(now) ?? 0;
+    final limit = overtime ? 0 : e.stages[i].seconds;
+    final seconds =
+        overtime || !e.down ? elapsed ~/ 1000 : limit - elapsed ~/ 1000;
+    return (
+      title: overtime ? 'Tempo ultrapassado' : e.stages[i].name,
+      time: clock(seconds),
+      overtime: overtime,
+      stages: '$i/${e.stages.length} etapas encerradas',
+      total: 'Acumulado  ${clock((r?.total(now) ?? 0) ~/ 1000)}',
+      fraction: overtime ? 1.0 : elapsed / (limit * 1000),
+    );
+  }
+
+  Widget presentationView(BuildContext context) {
+    final view = reading(event!);
+    final colors = Theme.of(context).colorScheme;
+    return FullscreenTimer(
+      title: view.title,
+      time: view.time,
+      stages: view.stages,
+      total: view.total,
+      background: view.overtime ? alertBg : colors.surface,
+      foreground: view.overtime ? alertInk : colors.onSurface,
+      onExit: () => setFullscreen(false),
+    );
+  }
+
   Future<void> create() async {
     final e = await nav.currentState!.push<Event>(
       MaterialPageRoute(builder: (_) => const CreateEvent()),
@@ -287,79 +335,98 @@ class _CompassoState extends State<Compasso> with WidgetsBindingObserver {
     scaffoldMessengerKey: messenger,
     home: Builder(
       builder:
-          (ctx) => Scaffold(
-            appBar: AppBar(
-              title: const Row(
-                children: [
-                  Icon(Icons.graphic_eq_rounded),
-                  SizedBox(width: 8),
-                  Text(
-                    'Compasso',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1,
+          (ctx) =>
+              fullscreen
+                  ? presentationView(ctx)
+                  : Scaffold(
+                    appBar: AppBar(
+                      title: const Row(
+                        children: [
+                          Icon(Icons.graphic_eq_rounded),
+                          SizedBox(width: 8),
+                          Text(
+                            'Compasso',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -1,
+                            ),
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        if (ready && event != null && tab == 0)
+                          IconButton(
+                            tooltip: 'Tela cheia (toque na tela para sair)',
+                            onPressed: () => setFullscreen(true),
+                            icon: const Icon(Icons.fullscreen),
+                          ),
+                        IconButton(
+                          tooltip:
+                              dark ? 'Ativar modo claro' : 'Ativar modo escuro',
+                          onPressed:
+                              !ready
+                                  ? null
+                                  : () {
+                                    setState(() => dark = !dark);
+                                    save();
+                                  },
+                          icon: Icon(
+                            dark
+                                ? Icons.light_mode_outlined
+                                : Icons.dark_mode_outlined,
+                          ),
+                        ),
+                      ],
+                    ),
+                    body: SafeArea(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 680),
+                          child:
+                              !ready
+                                  ? Center(
+                                    child:
+                                        loadFailed
+                                            ? TextButton(
+                                              onPressed: load,
+                                              child: const Text(
+                                                'Falha ao carregar. Tentar novamente',
+                                              ),
+                                            )
+                                            : const CircularProgressIndicator(),
+                                  )
+                                  : ListView(
+                                    key: PageStorageKey(tab),
+                                    padding: const EdgeInsets.fromLTRB(
+                                      20,
+                                      12,
+                                      20,
+                                      28,
+                                    ),
+                                    children:
+                                        tab == 0
+                                            ? stagePage(ctx)
+                                            : historyPage(ctx),
+                                  ),
+                        ),
+                      ),
+                    ),
+                    bottomNavigationBar: NavigationBar(
+                      selectedIndex: tab,
+                      onDestinationSelected: (v) => setState(() => tab = v),
+                      destinations: const [
+                        NavigationDestination(
+                          icon: Icon(Icons.timer_outlined),
+                          label: 'Cronômetro',
+                        ),
+                        NavigationDestination(
+                          icon: Icon(Icons.history),
+                          label: 'Histórico',
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-              actions: [
-                IconButton(
-                  tooltip: dark ? 'Ativar modo claro' : 'Ativar modo escuro',
-                  onPressed:
-                      !ready
-                          ? null
-                          : () {
-                            setState(() => dark = !dark);
-                            save();
-                          },
-                  icon: Icon(
-                    dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-                  ),
-                ),
-              ],
-            ),
-            body: SafeArea(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 680),
-                  child:
-                      !ready
-                          ? Center(
-                            child:
-                                loadFailed
-                                    ? TextButton(
-                                      onPressed: load,
-                                      child: const Text(
-                                        'Falha ao carregar. Tentar novamente',
-                                      ),
-                                    )
-                                    : const CircularProgressIndicator(),
-                          )
-                          : ListView(
-                            key: PageStorageKey(tab),
-                            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                            children:
-                                tab == 0 ? stagePage(ctx) : historyPage(ctx),
-                          ),
-                ),
-              ),
-            ),
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: tab,
-              onDestinationSelected: (v) => setState(() => tab = v),
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.timer_outlined),
-                  label: 'Cronômetro',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.history),
-                  label: 'Histórico',
-                ),
-              ],
-            ),
-          ),
     ),
   );
   Widget title(String t) => Text(
@@ -395,10 +462,8 @@ class _CompassoState extends State<Compasso> with WidgetsBindingObserver {
         ),
       ];
     final r = active, i = r?.times.length ?? 0;
-    final overtime = i == e.stages.length;
-    final elapsed = r?.elapsed(now) ?? 0;
-    final limit = overtime ? 0 : e.stages[i].seconds;
-    final sec = overtime || !e.down ? elapsed ~/ 1000 : limit - elapsed ~/ 1000;
+    final view = reading(e);
+    final overtime = view.overtime;
     return [
       Row(
         children: [
@@ -457,8 +522,8 @@ class _CompassoState extends State<Compasso> with WidgetsBindingObserver {
       ],
       const SizedBox(height: 18),
       DialPanel(
-        title: overtime ? 'Tempo ultrapassado' : e.stages[i].name,
-        value: clock(sec),
+        title: view.title,
+        value: view.time,
         overtime: overtime,
         caption:
             r == null
@@ -466,7 +531,7 @@ class _CompassoState extends State<Compasso> with WidgetsBindingObserver {
                 : r.anchor == null
                 ? 'Em pausa'
                 : 'Em apresentação',
-        fraction: overtime ? 1 : elapsed / (limit * 1000),
+        fraction: view.fraction,
       ),
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -474,10 +539,7 @@ class _CompassoState extends State<Compasso> with WidgetsBindingObserver {
           alignment: WrapAlignment.spaceBetween,
           spacing: 16,
           runSpacing: 4,
-          children: [
-            Text('$i/${e.stages.length} etapas encerradas'),
-            Text('Acumulado  ${clock((r?.total(now) ?? 0) ~/ 1000)}'),
-          ],
+          children: [Text(view.stages), Text(view.total)],
         ),
       ),
       FilledButton.icon(
