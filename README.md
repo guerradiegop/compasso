@@ -19,7 +19,7 @@ Na aba **Cronômetro**, toque no ícone de tela cheia na barra superior. A tela 
 
 ## Instalação do APK 1.2
 
-O APK entregue aparece no Android como **Compasso Seminários** e pode ser instalado ao lado do Compasso 1.0. O histórico da instalação anterior continua acessível no aplicativo original. Cada instalação possui seu próprio armazenamento.
+O APK entregue aparece no Android como **Compasso Apresentações** e pode ser instalado ao lado das versões 1.0 e 1.1. O histórico da instalação anterior continua acessível no aplicativo original. Cada instalação possui seu próprio armazenamento.
 
 ## Executar e compilar
 
@@ -33,7 +33,7 @@ flutter run
 flutter build apk --release
 ```
 
-O comando padrão mantém o identificador original `br.app.compasso`. Para gerar a variante que instala ao lado da versão anterior, defina a variável de ambiente `ORG_GRADLE_PROJECT_installAlongside=true` antes de compilar. Essa variante usa `br.app.compasso.seminarios`.
+O comando padrão mantém o identificador original `br.app.compasso`. Para gerar a variante que instala ao lado da versão anterior, defina a variável de ambiente `ORG_GRADLE_PROJECT_presentationEdition=true` antes de compilar. Essa variante usa `br.app.compasso.apresentacoes`.
 
 O APK universal é gerado em `build/app/outputs/flutter-apk/app-release.apk`. A configuração de compilação utiliza a chave local de desenvolvimento. Para publicar uma versão própria ou manter atualizações com a mesma identidade, configure e guarde sua chave de distribuição.
 

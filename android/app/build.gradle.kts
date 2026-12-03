@@ -22,7 +22,10 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "br.app.compasso"
-        if (providers.gradleProperty("installAlongside").orNull == "true") {
+        if (providers.gradleProperty("presentationEdition").orNull == "true") {
+            applicationIdSuffix = ".apresentacoes"
+            manifestPlaceholders["appLabel"] = "Compasso Apresentações"
+        } else if (providers.gradleProperty("installAlongside").orNull == "true") {
             applicationIdSuffix = ".seminarios"
             manifestPlaceholders["appLabel"] = "Compasso Seminários"
         } else {
